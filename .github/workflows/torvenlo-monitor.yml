@@ -1,0 +1,34 @@
+name: Torvenlo Open-Core Tests & Live Funnel Monitor
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  test-and-monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run MIT Calculator Unit Tests
+        run: node --test calc-core.test.js ecom-core.test.js
+      - name: Check Live Cloudflare Pages & Gumroad Endpoints
+        run: |
+          set -e
+          for url in \
+            "https://torvenlo-calculator.pages.dev/" \
+            "https://torvenlo-ecom-calculator.pages.dev/" \
+            "https://torvenlo.gumroad.com/l/ntdklx" \
+            "https://torvenlo.gumroad.com/l/ceuqql" \
+            "https://torvenlo.gumroad.com/l/kvxysh" \
+            "https://torvenlo.gumroad.com/l/gassyt"
+          do
+            code=$(curl -sS -o /dev/null -w "%{http_code}" -L "$url")
+            echo "$url -> HTTP $code"
+            test "$code" -eq 200
+          done
